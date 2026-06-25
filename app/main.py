@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from app.core.config import settings
-from app.api.routes import script, image, audio, video, factory
+from app.api.routes import script, image, audio, video, factory, animation
 
 app = FastAPI(
     title=settings.PROJECT_NAME,
@@ -14,6 +14,7 @@ app.include_router(image.router, prefix="/api/v1/images", tags=["Images"])
 app.include_router(audio.router, prefix="/api/v1/audio", tags=["Audio"])
 app.include_router(video.router, prefix="/api/v1/video", tags=["Video"])
 app.include_router(factory.router, prefix="/api/v1/factory", tags=["Factory"])
+app.include_router(animation.router, prefix="/api/v1/animation", tags=["Animation"])
 
 # A simple health check endpoint
 @app.get("/health", tags=["System"])

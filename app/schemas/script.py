@@ -1,18 +1,17 @@
 from pydantic import BaseModel, Field
-from typing import List
+from typing import List, Optional
 
-# What the user sends to our API
 class ScriptRequest(BaseModel):
-    topic: str = Field(..., description="The main topic of the video")
-    num_scenes: int = Field(default=3, ge=1, le=10, description="Number of scenes to generate")
+    topic: str = Field(..., description="The title or topic of the video")
+    target_words: Optional[int] = Field(500, description="Target word count for the complete script")
+    target_duration_sec: Optional[int] = Field(None, description="Optional target duration in seconds (if provided, computes words at ~130 words per minute)")
 
-# What the LLM must generate for a single scene
 class Scene(BaseModel):
     scene_number: int
-    narration: str = Field(..., description="The text Kokoro will speak")
-    visual_prompt: str = Field(..., description="The prompt ComfyUI will use to generate the image")
+    narration: str = Field(..., description="The natural sentences spoken during this exact scene")
+    visual_prompt: str = Field(..., description="The highly specific Studio Ghibli visual description")
 
-# The final validated payload we return
 class ScriptResponse(BaseModel):
     topic: str
+    full_transcript: str = Field(..., description="The complete integrated voiceover script for continuous reading")
     scenes: List[Scene]

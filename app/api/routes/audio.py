@@ -4,26 +4,24 @@ from app.services.audio_service import audio_service
 
 router = APIRouter()
 
-class AudioRequest(BaseModel):
-    text: str
-    scene_number: int
-    voice: str = "af_bella" # Defaulting to an American Female voice
+class FullAudioRequest(BaseModel):
+    transcript: str
+    voice: str = "af_bella" # Defaulting to American Female voice
 
-@router.post("/generate")
-async def generate_scene_audio(request: AudioRequest):
+@router.post("/generate-full")
+async def generate_master_audio(request: FullAudioRequest):
     """
-    Generate professional TTS voiceover for a given script text using Kokoro-82M.
-    Returns the local file path to the generated .wav file.
+    Generate a complete, continuous TTS voiceover for an entire video transcript.
+    Provide a long string of text, and it returns a single master .wav file.
     """
-    audio_path = await audio_service.generate_audio(
-        text=request.text, 
-        scene_number=request.scene_number,
+    audio_path = await audio_service.generate_full_audio(
+        transcript=request.transcript, 
         voice=request.voice
     )
     
     return {
         "status": "success", 
-        "scene_number": request.scene_number,
+        "message": "Master voiceover generated successfully!",
         "voice": request.voice,
         "audio_path": audio_path
     }

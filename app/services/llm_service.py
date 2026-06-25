@@ -11,39 +11,49 @@ class LLMService:
         self.model = settings.DEFAULT_LLM_MODEL
 
     async def generate_script(self, request: ScriptRequest) -> ScriptResponse:
-        
-        # We aggressively multiply the scenes to force the AI to generate rapid "Micro-Shots"
-        target_shots = request.num_scenes * 4
+        # Determine the voiceover word length target
+        word_count = request.target_words
+        if request.target_duration_sec:
+            # Paced narration runs at roughly 2 to 2.5 words per second (~130-150 words per minute)
+            word_count = int(request.target_duration_sec * 2.2)
 
-        # Advanced Prompting for a Motivational English Learning Channel (Ghibli Style)
+        # Build an advanced prompt focusing on a clean, natural storytelling flow
         prompt = f"""
-        You are a master scriptwriter for a highly popular Motivational and English Learning channel. Write an inspiring script about: "{request.topic}".
+        You are a master cinematic scriptwriter for an inspirational YouTube Channel.
+        Write a complete, emotionally resonant, and fluid voiceover script about the topic: "{request.topic}".
         
-        CRITICAL STORY ARC (The Struggle -> Mindset Shift -> Triumph):
-        1. THE STRUGGLE: Start with a relatable human problem, doubt, or fear to grab attention.
-        2. THE MINDSET SHIFT: Introduce discipline, hard work, or a empowering new perspective.
-        3. THE TRIUMPH: End with a powerful, uplifting resolution and success.
+        TOTAL VOLUME TARGET:
+        The total combined word count of the entire script must be approximately {word_count} words.
+
+        STORY STRUCTURE RULES:
+        - Write a single, unbroken narrative voiceover with a fluid, human-like structure. 
+        - Do NOT write disjointed 3-word fragments. Use naturally structured sentences and paragraphs.
+        - Ensure perfect grammar, clear pacing for listeners, and deep motivational value.
         
-        LANGUAGE RULES (FOR ENGLISH LEARNERS):
-        Use simple, clear, and highly impactful English words. The grammar must be perfect. Avoid overly complex vocabulary or slang, but keep the emotional motivation extremely high.
-        
-        PACING & SHOTS (CRITICAL RULE):
-        To keep viewer retention high, we change visuals rapidly. You MUST break the story into EXACTLY {target_shots} micro-scenes.
-        The 'narration' for EACH scene MUST BE ONLY 3 TO 5 WORDS LONG. Match the words to a powerful visual.
-        (Example Narration: "Every master was once a beginner.")
+        VISUAL BREAKDOWN PATTERN:
+        After mapping the full narrative, chunk the text logically into visual scenes. Each scene transition must occur when a fresh visual concept is required to accompany the spoken words.
         
         VISUAL PROMPT RULES:
-        Our channel uses a beautiful, cozy, and nostalgic anime aesthetic.
-        Every 'visual_prompt' MUST use this EXACT base template, ONLY replacing the [INSERT EXACT SUBJECT/ACTION HERE] part to match the narration:
-        "Studio Ghibli style, Hayao Miyazaki anime art, beautiful hand-drawn animation, lush scenery, soft warm lighting, highly detailed background, nostalgic, cozy atmosphere, [INSERT EXACT SUBJECT/ACTION HERE], 16:9 aspect ratio, masterpiece, highly detailed anime illustration."
+        Our channel has a strict visual identity. Every 'visual_prompt' you generate must explicitly match the matching narration fragment while staying aligned with these specifications:
+        - STYLE: Studio Ghibli inspired hand-painted anime illustration, cozy nostalgic atmosphere, dreamlike feeling, soft pastel palette, warm golden lighting, 16:9 cinematic frame.
+        - CHARACTERS: Young students, teenagers, young professionals, expressing realistic emotions.
+        - ENVIRONMENTS: Cozy bedrooms, study desks, libraries, schools, quiet forest paths, rainy windows, sunrise fields.
         
-        EXAMPLE VISUAL PROMPT:
-        "Studio Ghibli style, Hayao Miyazaki anime art, beautiful hand-drawn animation, lush scenery, soft warm lighting, highly detailed background, nostalgic, cozy atmosphere, a young student studying at a wooden desk by a window while rain falls outside, 16:9 aspect ratio, masterpiece, highly detailed anime illustration."
+        CRITICAL RULES FOR VISUAL DESCRIPTION:
+        1. Describe exactly ONE specific action or element happening in the scene. Avoid multiple unrelated steps.
+        2. Every single 'visual_prompt' must conclude with this exact suffix string:
+        "Studio Ghibli inspired animated illustration, beautiful hand-painted anime artwork, warm golden lighting, soft pastel colors, lush detailed environment, cinematic composition, emotional storytelling, cozy nostalgic atmosphere, expressive characters, ultra detailed, masterpiece, 16:9."
+
+        EXAMPLE OUTPUT EXPECTATION STRUCTURE:
+        Scene 1 Narration: "Sometimes, the hardest step is simply deciding to start."
+        Scene 1 Visual Prompt: "Studio Ghibli style, a young student sitting at a cluttered wooden study desk, staring thoughtfully at a blank notebook, soft early morning sunlight streaming through the window, Studio Ghibli inspired animated illustration, beautiful hand-painted anime artwork, warm golden lighting, soft pastel colors, lush detailed environment, cinematic composition, emotional storytelling, cozy nostalgic atmosphere, expressive characters, ultra detailed, masterpiece, 16:9."
         """
 
+        # Structuring JSON schema response expectations via Ollama API
         output_schema = {
             "type": "object",
             "properties": {
+                "full_transcript": {"type": "string"},
                 "scenes": {
                     "type": "array",
                     "items": {
@@ -57,7 +67,7 @@ class LLMService:
                     }
                 }
             },
-            "required": ["scenes"]
+            "required": ["full_transcript", "scenes"]
         }
 
         payload = {
@@ -67,48 +77,46 @@ class LLMService:
             "format": output_schema,
             "keep_alive": 0,
             "options": {
-                "temperature": 0.6,
-                "num_predict": 3000
+                "temperature": 0.65,
+                "num_predict": 4000 # Increased limit to ensure full scripts do not get cut off mid-sentence
             }
         }
 
-        async with httpx.AsyncClient(timeout=180.0) as client:
+        async with httpx.AsyncClient(timeout=240.0) as client:
             try:
                 response = await client.post(self.base_url, json=payload)
                 response.raise_for_status()
                 data = response.json()
                 
-                raw_response = data.get("response", "[]")
+                raw_response = data.get("response", "{}")
                 
-                match = re.search(r'(\{.*\}|\[.*\])', raw_response.strip(), re.DOTALL)
-                if match:
-                    json_string = match.group(1)
-                else:
-                    json_string = raw_response.strip()
+                # Use regex to clean up potential conversational text surrounding the structured JSON container
+                match = re.search(r'(\{.*\})', raw_response.strip(), re.DOTALL)
+                json_string = match.group(1) if match else raw_response.strip()
                     
-                scenes_data = json.loads(json_string)
+                parsed_json = json.loads(json_string)
                 
-                if isinstance(scenes_data, dict):
-                    for key, value in scenes_data.items():
-                        if isinstance(value, list):
-                            scenes_data = value
-                            break
-                    else:
-                        scenes_data = [scenes_data]
-
-                if not isinstance(scenes_data, list):
-                    raise ValueError("Could not locate a valid array in the LLM response.")
-
-                scenes = [Scene(**scene) for scene in scenes_data]
+                full_transcript = parsed_json.get("full_transcript", "")
+                scenes_list = parsed_json.get("scenes", [])
                 
-                return ScriptResponse(topic=request.topic, scenes=scenes)
+                # If transcript is empty, dynamically piece it together using individual narration strings as a backup
+                if not full_transcript and scenes_list:
+                    full_transcript = " ".join([s.get("narration", "") for s in scenes_list])
+
+                scenes = [Scene(**scene) for scene in scenes_list]
+                
+                return ScriptResponse(
+                    topic=request.topic, 
+                    full_transcript=full_transcript, 
+                    scenes=scenes
+                )
                 
             except json.JSONDecodeError as e:
                 snippet = raw_response[:500] + "..." if len(raw_response) > 500 else raw_response
-                raise HTTPException(status_code=500, detail=f"Invalid JSON from AI. Error: {str(e)}. Raw AI Output: {snippet}")
+                raise HTTPException(status_code=500, detail=f"LLM JSON Decode Failure: {str(e)}. Sample: {snippet}")
             except httpx.RequestError as e:
-                raise HTTPException(status_code=503, detail=f"Could not connect to Ollama: {str(e)}")
+                raise HTTPException(status_code=503, detail=f"Failed connecting to Ollama core loop: {str(e)}")
             except Exception as e:
-                raise HTTPException(status_code=500, detail=str(e))
+                raise HTTPException(status_code=500, detail=f"Script Generation Crash: {str(e)}")
 
 llm_service = LLMService()
