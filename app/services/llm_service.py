@@ -15,26 +15,30 @@ class LLMService:
         # We aggressively multiply the scenes to force the AI to generate rapid "Micro-Shots"
         target_shots = request.num_scenes * 4
 
-        # Advanced Prompting: Story Arc, 3-5 Word Pacing, and Exact Visual Style
+        # Advanced Prompting for a Motivational English Learning Channel (Ghibli Style)
         prompt = f"""
-        You are a master documentary filmmaker. Write an engaging script about: "{request.topic}".
+        You are a master scriptwriter for a highly popular Motivational and English Learning channel. Write an inspiring script about: "{request.topic}".
         
-        CRITICAL STORY ARC (The Setup -> Conflict -> Resolution Technique):
-        1. THE HOOK: Start the very first shot with a massive conflict, mystery, or shocking fact to grab attention.
-        2. THE ESCALATION: Throughout the middle shots, introduce small conflicts, challenges, and resolve them to keep the audience hooked.
-        3. THE RESOLUTION: Resolve the main big conflict in the final shots.
+        CRITICAL STORY ARC (The Struggle -> Mindset Shift -> Triumph):
+        1. THE STRUGGLE: Start with a relatable human problem, doubt, or fear to grab attention.
+        2. THE MINDSET SHIFT: Introduce discipline, hard work, or a empowering new perspective.
+        3. THE TRIUMPH: End with a powerful, uplifting resolution and success.
+        
+        LANGUAGE RULES (FOR ENGLISH LEARNERS):
+        Use simple, clear, and highly impactful English words. The grammar must be perfect. Avoid overly complex vocabulary or slang, but keep the emotional motivation extremely high.
         
         PACING & SHOTS (CRITICAL RULE):
         To keep viewer retention high, we change visuals rapidly. You MUST break the story into EXACTLY {target_shots} micro-scenes.
         The 'narration' for EACH scene MUST BE ONLY 3 TO 5 WORDS LONG. Match the words to a powerful visual.
-        (Example Narration: "But Yahoo made a massive mistake.")
+        (Example Narration: "Every master was once a beginner.")
         
         VISUAL PROMPT RULES:
+        Our channel uses a beautiful, cozy, and nostalgic anime aesthetic.
         Every 'visual_prompt' MUST use this EXACT base template, ONLY replacing the [INSERT EXACT SUBJECT/ACTION HERE] part to match the narration:
-        "Modern flat vector technology documentary illustration, clean geometric shapes, professional infographic design, simple but premium visual storytelling, vibrant colors, crisp outlines, [INSERT EXACT SUBJECT/ACTION HERE], no gradients, no shadows, no textures, no photorealism, no anime, no 3D render, clean infographic style, 16:9 aspect ratio, technology documentary visual."
+        "Studio Ghibli style, Hayao Miyazaki anime art, beautiful hand-drawn animation, lush scenery, soft warm lighting, highly detailed background, nostalgic, cozy atmosphere, [INSERT EXACT SUBJECT/ACTION HERE], 16:9 aspect ratio, masterpiece, highly detailed anime illustration."
         
         EXAMPLE VISUAL PROMPT:
-        "Modern flat vector technology documentary illustration, clean geometric shapes, professional infographic design, simple but premium visual storytelling, vibrant colors, crisp outlines, a single large architectural blueprint unrolling across the frame showing competitor logos confused, no gradients, no shadows, no textures, no photorealism, no anime, no 3D render, clean infographic style, 16:9 aspect ratio, technology documentary visual."
+        "Studio Ghibli style, Hayao Miyazaki anime art, beautiful hand-drawn animation, lush scenery, soft warm lighting, highly detailed background, nostalgic, cozy atmosphere, a young student studying at a wooden desk by a window while rain falls outside, 16:9 aspect ratio, masterpiece, highly detailed anime illustration."
         """
 
         output_schema = {
